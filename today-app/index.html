@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <title>Today Planner</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --urgent: #ff5858;
+            --normal: #4e9af1;
+            --optional: #6dd47e;
+            --done: #bbbbbb;
+            --bg: #f4f6f8;
+            --accent: #3c4858;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--bg);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 480px;
+            margin: 30px auto 0 auto;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px #0001;
+            padding: 32px 28px 20px 28px;
+        }
+        h1 {
+            margin-top: 0;
+            font-size: 2rem;
+            color: var(--accent);
+            text-align: center;
+            margin-bottom: 22px;
+            letter-spacing: 1px;
+        }
+        form {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 26px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        form input, form select, form button {
+            font-size: 1rem;
+            padding: 7px 11px;
+            border-radius: 6px;
+            border: 1px solid #d2d6da;
+            outline: none;
+        }
+        form input[type="text"] {
+            flex: 2;
+        }
+        form select {
+            flex: 1;
+            min-width: 100px;
+        }
+        form button {
+            background: var(--accent);
+            color: #fff;
+            font-weight: bold;
+            border: none;
+            transition: background 0.2s;
+            cursor: pointer;
+            padding: 8px 20px;
+        }
+        form button:hover {
+            background: #1f2937;
+        }
+        .dashboard-title {
+            color: #6e7f92;
+            text-align: left;
+            font-weight: 600;
+            margin-bottom: 6px;
+            font-size: 1.15rem;
+        }
+        .tasks-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+        .task {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #f9fafc;
+            border-left: 4px solid;
+            padding: 10px 13px;
+            border-radius: 7px;
+            box-shadow: 0 1px 3px #0001;
+            margin-bottom: 10px;
+            transition: background 0.1s;
+        }
+        .task.done {
+            background: #ededed;
+            color: var(--done);
+            text-decoration: line-through;
+            opacity: 0.7;
+        }
+        .category-urgent {
+            border-color: var(--urgent);
+        }
+        .category-normal {
+            border-color: var(--normal);
+        }
+        .category-optional {
+            border-color: var(--optional);
+        }
+        .task-title {
+            flex: 1 1 auto;
+            font-size: 1.02rem;
+            padding-right: 10px;
+            word-break: break-all;
+        }
+        .task-actions {
+            display: flex;
+            gap: 10px;
+        }
+        .task-actions button {
+            font-size: 0.98rem;
+            cursor: pointer;
+            background: #fff;
+            border: 1px solid #d2d6da;
+            border-radius: 5px;
+            transition: background 0.15s, border 0.15s;
+            padding: 5px 9px;
+        }
+        .task-actions .mark-done {
+            color: #fff;
+            background: var(--normal);
+            border-color: var(--normal);
+        }
+        .task-actions .mark-done:hover {
+            background: #245cad;
+        }
+        .task-actions .delete-task {
+            color: #fff;
+            background: #e24d4c;
+            border-color: #e24d4c;
+        }
+        .task-actions .delete-task:hover {
+            background: #bb2c2c;
+        }
+        @media (max-width: 540px) {
+            .container {
+                padding: 14px 7px 12px 7px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Today Planner</h1>
+        <form id="task-form" autocomplete="off">
+            <input type="text" id="task-input" placeholder="Adaugă un task pentru azi..." required maxlength="70">
+            <select id="category-select" required>
+                <option value="urgent">Urgent</option>
+                <option value="normal" selected>Normal</option>
+                <option value="optional">Opțional</option>
+            </select>
+            <button type="submit">Adaugă</button>
+        </form>
+        <div>
+            <div class="dashboard-title">Ce trebuie să faci azi</div>
+            <ul class="tasks-list" id="tasks-list">
+                <!-- Tasks vor fi afișate aici din JavaScript -->
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'today-planner-tasks';
+        const taskInput = document.getElementById('task-input');
+        const categorySelect = document.getElementById('category-select');
+        const tasksList = document.getElementById('tasks-list');
+        const taskForm = document.getElementById('task-form');
+
+        function getTodayDateStr() {
+            const d = new Date();
+            return d.toISOString().slice(0, 10);
+        }
+
+        function loadTasks() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            try {
+                let tasks = stored ? JSON.parse(stored) : [];
+                // Only show today's tasks
+                tasks = tasks.filter(t => t.date === getTodayDateStr());
+                return tasks;
+            } catch(e) {
+                localStorage.removeItem(STORAGE_KEY);
+                return [];
+            }
+        }
+
+        function saveTasks(tasks) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        }
+
+        function renderTasks() {
+            tasksList.innerHTML = '';
+            const tasks = loadTasks();
+            if(tasks.length === 0) {
+                tasksList.innerHTML = `<div style="color:#bcbfc2;text-align:center;margin:20px 0 0 0;font-size:1.09rem;">Nu ai taskuri pentru azi 🎉</div>`;
+                return;
+            }
+            for (const task of tasks) {
+                const li = document.createElement('li');
+                li.className = `task category-${task.category}${task.done ? ' done':''}`;
+                li.innerHTML = `
+                    <span class="task-title">${task.text}</span>
+                    <div class="task-actions">
+                        <button class="mark-done" ${task.done ? 'disabled':''} title="Marchează ca făcut">&#10003;</button>
+                        <button class="delete-task" title="Șterge task">&#128465;</button>
+                    </div>
+                `;
+                // Mark as done
+                li.querySelector('.mark-done').onclick = () => {
+                    markTaskDone(task.id);
+                };
+                // Delete
+                li.querySelector('.delete-task').onclick = () => {
+                    deleteTask(task.id);
+                };
+                tasksList.appendChild(li);
+            }
+        }
+
+        function addTask(text, category) {
+            const tasks = loadTasks();
+            const newTask = {
+                id: Date.now() + '-' + Math.floor(Math.random()*10000),
+                text: text,
+                category: category,
+                done: false,
+                date: getTodayDateStr()
+            };
+            tasks.push(newTask);
+            let allTasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            // Remove older today's to avoid dups (if reload)
+            allTasks = allTasks.filter(t => !(t.date === getTodayDateStr() && t.text === text && t.category === category));
+            allTasks.push(newTask);
+            saveTasks(allTasks);
+            renderTasks();
+        }
+
+        function markTaskDone(taskId) {
+            let allTasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            allTasks = allTasks.map(t => (t.id === taskId ? { ...t, done: true } : t));
+            saveTasks(allTasks);
+            renderTasks();
+        }
+
+        function deleteTask(taskId) {
+            let allTasks = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+            allTasks = allTasks.filter(t => t.id !== taskId);
+            saveTasks(allTasks);
+            renderTasks();
+        }
+
+        taskForm.onsubmit = (e) => {
+            e.preventDefault();
+            const text = taskInput.value.trim();
+            const category = categorySelect.value;
+            if (!text) return;
+            addTask(text, category);
+            taskInput.value = '';
+            categorySelect.value = 'normal';
+        };
+
+        renderTasks();
+    </script>
+</body>
+</html>
